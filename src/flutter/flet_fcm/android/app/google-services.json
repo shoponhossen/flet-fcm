@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "116032474233",
+    "project_id": "fcbd-test",
+    "storage_bucket": "fcbd-test.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:116032474233:android:80069e09d19dd1c54498a8",
+        "android_client_info": {
+          "package_name": "shopon.fireclashbd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyABhp5O70qK2KdtlpZuzXe54Nyw2Vxnpyg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

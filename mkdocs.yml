@@ -1,0 +1,7 @@
+site_name: FletFcm
+
+theme:
+  name: "material"
+
+plugins:
+  - mkdocstrings

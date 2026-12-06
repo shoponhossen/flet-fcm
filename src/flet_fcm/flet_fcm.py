@@ -44,9 +44,9 @@ class FletFcm(ft.LayoutControl):
             bottom=bottom,
             expand=expand,
             col=col,
-            opacity=opacity,
-            visible=visible,
-            disabled=disabled,
+            **({"opacity": opacity} if opacity is not None else {}),
+            **({"visible": visible} if visible is not None else {}),
+            **({"disabled": disabled} if disabled is not None else {}),
             tooltip=tooltip,
             data=data,
         )

@@ -1,0 +1,17 @@
+README.md
+pyproject.toml
+src/flet_fcm/__init__.py
+src/flet_fcm/flet_fcm.py
+src/flet_fcm.egg-info/PKG-INFO
+src/flet_fcm.egg-info/SOURCES.txt
+src/flet_fcm.egg-info/dependency_links.txt
+src/flet_fcm.egg-info/requires.txt
+src/flet_fcm.egg-info/top_level.txt
+src/flutter/flet_fcm/flet-extension.toml
+src/flutter/flet_fcm/pubspec.yaml
+src/flutter/flet_fcm/android/build.gradle
+src/flutter/flet_fcm/android/src/main/AndroidManifest.xml
+src/flutter/flet_fcm/android/src/main/kotlin/dev/flet/flet_fcm/FletFcmPlugin.kt
+src/flutter/flet_fcm/lib/flet_fcm.dart
+src/flutter/flet_fcm/lib/src/extension.dart
+src/flutter/flet_fcm/lib/src/flet_fcm.dart

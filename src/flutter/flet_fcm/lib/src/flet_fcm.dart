@@ -95,6 +95,7 @@ class _FletFcmControlState extends State<FletFcmControl> {
   }
 
   Future<void> _setupFCM() async {
+    await Firebase.initializeApp();
     await FletFcmControl.initializeNotifications();
 
     // Request permission

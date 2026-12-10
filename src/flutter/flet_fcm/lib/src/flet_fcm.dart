@@ -7,7 +7,15 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: "AIzaSyABhp5O70qK2KdtlpZuzXe54Nyw2Vxnpyg",
+      appId: "1:116032474233:android:80069e09d19dd1c54498a8",
+      messagingSenderId: "116032474233",
+      projectId: "fcbd-test",
+      storageBucket: "fcbd-test.firebasestorage.app",
+    ),
+  );
   // Handled in background / terminated state
   FletFcmControl.showNotification(message);
 }
@@ -95,7 +103,15 @@ class _FletFcmControlState extends State<FletFcmControl> {
   }
 
   Future<void> _setupFCM() async {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: "AIzaSyABhp5O70qK2KdtlpZuzXe54Nyw2Vxnpyg",
+        appId: "1:116032474233:android:80069e09d19dd1c54498a8",
+        messagingSenderId: "116032474233",
+        projectId: "fcbd-test",
+        storageBucket: "fcbd-test.firebasestorage.app",
+      ),
+    );
     await FletFcmControl.initializeNotifications();
 
     // Request permission

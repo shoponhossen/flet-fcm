@@ -7,38 +7,61 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(
-    options: const FirebaseOptions(
-      apiKey: "AIzaSyABhp5O70qK2KdtlpZuzXe54Nyw2Vxnpyg",
-      appId: "1:116032474233:android:80069e09d19dd1c54498a8",
-      messagingSenderId: "116032474233",
-      projectId: "fcbd-test",
-      storageBucket: "fcbd-test.firebasestorage.app",
-    ),
-  );
-  // Handled in background / terminated state
-  FletFcmControl.showNotification(message);
+  try {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: "AIzaSyABhp5O70qK2KdtlpZuzXe54Nyw2Vxnpyg",
+        appId: "1:116032474233:android:80069e09d19dd1c54498a8",
+        messagingSenderId: "116032474233",
+        projectId: "fcbd-test",
+        storageBucket: "fcbd-test.firebasestorage.app",
+      ),
+    );
+  } catch (_) {}
+  FletFCMService.showNotification(message);
 }
 
-class FletFcmControl extends StatefulWidget {
+class FletFCMService extends FletService {
   final Control control;
 
-  const FletFcmControl({
-    super.key,
-    required this.control,
-  });
+  FletFCMService({required this.control}) : super(control: control) {
+    _initializeFCM();
+  }
 
   static final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
   static bool _isInitialized = false;
 
-  @override
-  State<FletFcmControl> createState() => _FletFcmControlState();
+  FirebaseOptions _getFirebaseOptions() {
+    final apiKey = control.getString("api_key");
+    final appId = control.getString("app_id");
+    final messagingSenderId = control.getString("messaging_sender_id");
+    final projectId = control.getString("project_id");
+    final storageBucket = control.getString("storage_bucket");
+
+    if (apiKey != null && appId != null && messagingSenderId != null && projectId != null) {
+      return FirebaseOptions(
+        apiKey: apiKey,
+        appId: appId,
+        messagingSenderId: messagingSenderId,
+        projectId: projectId,
+        storageBucket: storageBucket,
+      );
+    }
+
+    return const FirebaseOptions(
+      apiKey: "AIzaSyABhp5O70qK2KdtlpZuzXe54Nyw2Vxnpyg",
+      appId: "1:116032474233:android:80069e09d19dd1c54498a8",
+      messagingSenderId: "116032474233",
+      projectId: "fcbd-test",
+      storageBucket: "fcbd-test.firebasestorage.app",
+    );
+  }
 
   static Future<void> initializeNotifications() async {
     if (_isInitialized) return;
-    
+
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
@@ -48,7 +71,7 @@ class FletFcmControl extends StatefulWidget {
     await flutterLocalNotificationsPlugin.initialize(
       initializationSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
-        // Handle notification tap when app opens
+        // Handle notification click if needed
       },
     );
 
@@ -72,17 +95,17 @@ class FletFcmControl extends StatefulWidget {
     RemoteNotification? notification = message.notification;
     AndroidNotification? android = message.notification?.android;
 
-    if (notification != null && android != null) {
+    if (notification != null) {
       flutterLocalNotificationsPlugin.show(
         notification.hashCode,
-        notification.title,
-        notification.body,
+        notification.title ?? message.data['title'] ?? 'Notification',
+        notification.body ?? message.data['body'] ?? '',
         NotificationDetails(
           android: AndroidNotificationDetails(
             'high_importance_channel',
             'High Importance Notifications',
             channelDescription: 'This channel is used for important notifications.',
-            icon: android.smallIcon ?? '@mipmap/ic_launcher',
+            icon: android?.smallIcon ?? '@mipmap/ic_launcher',
             importance: Importance.high,
             priority: Priority.high,
           ),
@@ -91,127 +114,86 @@ class FletFcmControl extends StatefulWidget {
       );
     }
   }
-}
 
-class _FletFcmControlState extends State<FletFcmControl> {
-  String? _token;
+  Future<void> _initializeFCM() async {
+    try {
+      await Firebase.initializeApp(options: _getFirebaseOptions());
+      await initializeNotifications();
 
-  @override
-  void initState() {
-    super.initState();
-    _setupFCM();
-  }
-
-  Future<void> _setupFCM() async {
-    await Firebase.initializeApp(
-      options: const FirebaseOptions(
-        apiKey: "AIzaSyABhp5O70qK2KdtlpZuzXe54Nyw2Vxnpyg",
-        appId: "1:116032474233:android:80069e09d19dd1c54498a8",
-        messagingSenderId: "116032474233",
-        projectId: "fcbd-test",
-        storageBucket: "fcbd-test.firebasestorage.app",
-      ),
-    );
-    await FletFcmControl.initializeNotifications();
-
-    // Request permission
-    NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      // Get FCM token with retry logic for SERVICE_NOT_AVAILABLE
-      String? token;
-      int retries = 0;
-      while (token == null && retries < 5) {
-        try {
-          token = await FirebaseMessaging.instance.getToken();
-        } catch (e) {
-          retries++;
-          if (retries >= 5) rethrow;
-          await Future.delayed(Duration(seconds: retries * 2));
-        }
-      }
-
-      setState(() {
-        _token = token;
-      });
-
-      // Send token to Python
-      widget.control.triggerEvent("fcm_token", {
-        "token": token ?? "",
-      });
-
-      // Handle foreground messages
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        FletFcmControl.showNotification(message);
-        
-        RemoteNotification? notification = message.notification;
-        widget.control.triggerEvent("fcm_message", {
-          "title": notification?.title ?? "",
-          "body": notification?.body ?? "",
-          "data": message.data,
-          "state": "foreground",
-        });
-      });
-
-      // Handle background notification click (when app opened from background)
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        RemoteNotification? notification = message.notification;
-        widget.control.triggerEvent("fcm_message", {
-          "title": notification?.title ?? "",
-          "body": notification?.body ?? "",
-          "data": message.data,
-          "state": "background_opened",
-        });
-      });
-
-      // Background / Terminated handler
+      // Setup background handler
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-      // Check if app was opened from a terminated state via notification
-      RemoteMessage? initialMessage = await FirebaseMessaging.instance.getInitialMessage();
-      if (initialMessage != null) {
-        RemoteNotification? notification = initialMessage.notification;
-        widget.control.triggerEvent("fcm_message", {
-          "title": notification?.title ?? "",
-          "body": notification?.body ?? "",
-          "data": initialMessage.data,
-          "state": "terminated_opened",
-        });
-      }
+      // Foreground message listener -> show notification in tray
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        showNotification(message);
+      });
+    } catch (e) {
+      // initialization error handled gracefully
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    String statusText = widget.control.getString("value", "FCM Initialized")!;
-    if (_token != null) {
-      statusText = "FCM Token: ${_token!.substring(0, 15)}...";
+  Future<dynamic> invokeMethod(String method, Map<String, dynamic> arguments) async {
+    if (method == "get_fcm_token") {
+      try {
+        await Firebase.initializeApp(options: _getFirebaseOptions());
+        
+        // Request permission
+        NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+
+        if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+            settings.authorizationStatus != AuthorizationStatus.provisional) {
+          return {
+            "success": false,
+            "token": null,
+            "detail": "Notification permission not granted",
+          };
+        }
+
+        // Get FCM token with retry logic for SERVICE_NOT_AVAILABLE
+        String? token;
+        int retries = 0;
+        while (token == null && retries < 5) {
+          try {
+            token = await FirebaseMessaging.instance.getToken();
+          } catch (e) {
+            retries++;
+            if (retries >= 5) {
+              return {
+                "success": false,
+                "token": null,
+                "detail": "Failed to obtain FCM token after retries: $e",
+              };
+            }
+            await Future.delayed(Duration(seconds: retries * 2));
+          }
+        }
+
+        if (token != null && token.isNotEmpty) {
+          return {
+            "success": true,
+            "token": token,
+            "detail": "Token obtaining successfully",
+          };
+        } else {
+          return {
+            "success": false,
+            "token": null,
+            "detail": "Received empty FCM token",
+          };
+        }
+      } catch (e) {
+        return {
+          "success": false,
+          "token": null,
+          "detail": e.toString(),
+        };
+      }
     }
-
-    Widget myControl = Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.blueGrey.shade50,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.notifications_active, color: Colors.blue, size: 36),
-          const SizedBox(height: 8),
-          Text(
-            statusText,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-
-    return LayoutControl(control: widget.control, child: myControl);
+    return super.invokeMethod(method, arguments);
   }
 }

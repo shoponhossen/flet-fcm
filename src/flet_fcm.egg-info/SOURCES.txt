@@ -10,6 +10,7 @@ src/flet_fcm.egg-info/top_level.txt
 src/flutter/flet_fcm/flet-extension.toml
 src/flutter/flet_fcm/pubspec.yaml
 src/flutter/flet_fcm/android/build.gradle
+src/flutter/flet_fcm/android/app/google-services.json
 src/flutter/flet_fcm/android/src/main/AndroidManifest.xml
 src/flutter/flet_fcm/android/src/main/kotlin/dev/flet/flet_fcm/FletFcmPlugin.kt
 src/flutter/flet_fcm/lib/flet_fcm.dart

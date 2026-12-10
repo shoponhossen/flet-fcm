@@ -5,10 +5,10 @@ import 'flet_fcm.dart';
 
 class Extension extends FletExtension {
   @override
-  Widget? createWidget(Key? key, Control control) {
+  FletService? createService(Control control) {
     switch (control.type) {
-      case "FletFcm":
-        return FletFcmControl(control: control);
+      case "FletFCM":
+        return FletFCMService(control: control);
       default:
         return null;
     }

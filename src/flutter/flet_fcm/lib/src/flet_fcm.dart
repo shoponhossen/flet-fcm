@@ -122,8 +122,19 @@ class _FletFcmControlState extends State<FletFcmControl> {
     );
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      // Get FCM token
-      String? token = await FirebaseMessaging.instance.getToken();
+      // Get FCM token with retry logic for SERVICE_NOT_AVAILABLE
+      String? token;
+      int retries = 0;
+      while (token == null && retries < 5) {
+        try {
+          token = await FirebaseMessaging.instance.getToken();
+        } catch (e) {
+          retries++;
+          if (retries >= 5) rethrow;
+          await Future.delayed(Duration(seconds: retries * 2));
+        }
+      }
+
       setState(() {
         _token = token;
       });
